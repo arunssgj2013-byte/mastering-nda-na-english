@@ -27,7 +27,7 @@
   let lastVisitorCount=0;
   function setVisitorCount(n){lastVisitorCount=Number(n||0);document.querySelectorAll('[data-visitor-count]').forEach(el=>el.textContent=lastVisitorCount.toLocaleString('en-IN'))}
   async function pingVisitor(){try{const d=await call('visitor_ping',{visitorId:visitorId(),page:location.pathname+location.search});setVisitorCount(d.totalVisitors)}catch{}}
-  function visitorBadge(){if(document.getElementById('globalVisitorBadge'))return;const d=document.createElement('div');d.id='globalVisitorBadge';d.className='visitor-live-badge';d.innerHTML='<span>Visitors till now</span><strong data-visitor-count>—</strong>';document.body.appendChild(d)}
+  function visitorBadge(){if(document.getElementById('globalVisitorBadge'))return;const d=document.createElement('div');d.id='globalVisitorBadge';d.className='visitor-live-badge';d.innerHTML='<span>'+((location.pathname==='/'||location.pathname.endsWith('/index.html'))?'Users Till Now':'Visitors till now')+'</span><strong data-visitor-count>—</strong>';document.body.appendChild(d)}
   function roleLabel(t){return t==='TEACHER'?'Teacher':t==='OTHER'?'Other User':'Student'}
 
   function setupSearchSelect(root,input,items){
