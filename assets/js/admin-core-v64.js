@@ -23,7 +23,7 @@
     return data;
   }
 
-  async function signOut(){await sb.auth.signOut();dashboardData=null;renderBatch();setScreen('login');$('#adminLoginForm')?.reset();mark('Signed out.','ok')}
+  async function signOut(){await sb.auth.signOut();dashboardData=null;closeBatchPicker();renderBatch();setScreen('login');$('#adminLoginForm')?.reset();mark('Signed out.','ok')}
 
   async function signIn(e){
     e.preventDefault();const f=new FormData(e.currentTarget),email=String(f.get('email')||'').trim().toLowerCase(),password=String(f.get('password')||''),btn=e.submitter;
@@ -151,9 +151,24 @@
   }
 
 
-  function batchStudents(){
-    const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-    return (dashboardData?.students||[]).filter(x=>(x.user_type||'STUDENT')==='STUDENT' && /^(?:class)?(?:xi|11)(?:[abcde]|science|commerce|arts|humanities)?$/.test(norm(x.class_name)) && ['sainikschoolgopalganj','sainikschoolgopalganjbihar','ssgj'].includes(norm(x.school||x.school_name)));
+  const batchKey='mne-admin-ssgj-xi-roster-v1';
+  let batchDraft=null;
+  function savedBatch(){try{const a=JSON.parse(localStorage.getItem(batchKey)||'[]');return new Set(Array.isArray(a)?a.map(String):[])}catch{return new Set()}}
+  function batchStudents(){const ids=savedBatch();return (dashboardData?.students||[]).filter(x=>ids.has(String(x.student_id)))}
+  function renderBatchPicker(){
+    if(!batchDraft)return;
+    const q=$('#batchSearch').value.trim().toLowerCase();
+    const rows=(dashboardData?.students||[]).filter(x=>[x.full_name,x.email,x.class_name,x.school].join(' ').toLowerCase().includes(q)).sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||'')));
+    $('#batchPickerList').innerHTML=rows.map(x=>'<label style="display:flex;gap:10px;padding:8px;border-bottom:1px solid #ddd"><input type="checkbox" data-roster-id="'+esc(x.student_id)+'" '+(batchDraft.has(String(x.student_id))?'checked':'')+'><span><b>'+esc(x.full_name)+'</b><br><small>'+esc(x.email)+' · '+esc(x.class_name)+' · '+esc(x.school)+'</small></span></label>').join('')||'No matching accounts.';
+    $('#batchSelectedCount').textContent=batchDraft.size+' selected';
+  }
+  function closeBatchPicker(){batchDraft=null;$('#batchPicker').hidden=true;$('#batchPickerList').textContent=''}
+  function bindBatchPicker(){
+    $('#batchManage').addEventListener('click',()=>{if(!dashboardData)return;batchDraft=savedBatch();$('#batchPicker').hidden=false;$('#batchSearch').value='';renderBatchPicker()});
+    $('#batchCancel').addEventListener('click',closeBatchPicker);
+    $('#batchSearch').addEventListener('input',renderBatchPicker);
+    $('#batchPickerList').addEventListener('change',e=>{const id=e.target.dataset.rosterId;if(!batchDraft||!id)return;if(e.target.checked)batchDraft.add(id);else batchDraft.delete(id);$('#batchSelectedCount').textContent=batchDraft.size+' selected'});
+    $('#batchSave').addEventListener('click',()=>{if(!dashboardData||!batchDraft)return;try{localStorage.setItem(batchKey,JSON.stringify([...batchDraft]))}catch{mark('Unable to save batch on this browser.','error');return}closeBatchPicker();renderBatch();mark('Batch saved on this browser.','ok')});
   }
   function renderBatch(){
     const body=$('#batchStudentsBody');if(!body)return;
@@ -161,8 +176,8 @@
     const active=rows.filter(x=>Number(x.total_attempts)>0), measured=active.filter(x=>x.average_accuracy!=null&&Number.isFinite(Number(x.average_accuracy)));
     const avg=measured.length?pct(measured.reduce((n,x)=>n+Number(x.average_accuracy),0)/measured.length):'—';
     $('#batchSummary').innerHTML=[['Registered batch members',rows.length],['Students with attempts',active.length],['No recorded attempts',rows.length-active.length],['Total attempts',rows.reduce((n,x)=>n+Number(x.total_attempts||0),0)],['Mean student accuracy',avg]].map(([k,v])=>'<div class="admin-stat"><strong>'+esc(v)+'</strong><span>'+esc(k)+'</span></div>').join('');
-    body.innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.full_name)+'</b></td><td>'+esc(x.class_name)+'</td><td>'+fmtNum(x.total_attempts)+'</td><td>'+fmtNum(x.unique_papers_attempted)+'</td><td>'+(Number(x.total_attempts)>0&&x.average_accuracy!=null?pct(x.average_accuracy):'—')+'</td><td>'+(Number(x.total_attempts)>0&&x.growth_points!=null?Number(x.growth_points).toFixed(1):'—')+'</td><td>'+fmtDate(x.last_activity_at||x.latest_attempt_at||x.last_login_at)+'</td><td><button type="button" class="table-action" data-batch-id="'+esc(x.student_id)+'">Open Record</button></td></tr>').join('')||'<tr><td colspan="8">No matching registered students found. Check class and school details in Users.</td></tr>';
-    $('[data-batch-id]',body).forEach(b=>b.addEventListener('click',()=>openStudent(b.dataset.batchId)));
+    body.innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.full_name)+'</b></td><td>'+esc(x.class_name)+'</td><td>'+fmtNum(x.total_attempts)+'</td><td>'+fmtNum(x.unique_papers_attempted)+'</td><td>'+(Number(x.total_attempts)>0&&x.average_accuracy!=null?pct(x.average_accuracy):'—')+'</td><td>'+(Number(x.total_attempts)>0&&x.growth_points!=null?Number(x.growth_points).toFixed(1):'—')+'</td><td>'+fmtDate(x.last_activity_at||x.latest_attempt_at||x.last_login_at)+'</td><td><button type="button" class="table-action" data-batch-id="'+esc(x.student_id)+'">Open Record</button></td></tr>').join('')||'<tr><td colspan="8">No students selected. Choose Manage Students.</td></tr>';
+    $$('[data-batch-id]',body).forEach(b=>b.addEventListener('click',()=>openStudent(b.dataset.batchId)));
     $('#batchExport').disabled=!rows.length;
   }
   function exportBatch(){
@@ -258,6 +273,7 @@
   }
 
   function bind(){
+    if($('#batchManage'))bindBatchPicker();
     $('#batchExport')?.addEventListener('click',exportBatch);
     $('#adminLoginForm').addEventListener('submit',signIn);$('#adminActivateForm').addEventListener('submit',activateAdmin);$('#adminRecoveryForm').addEventListener('submit',updatePassword);$('#mfaChallengeForm').addEventListener('submit',verifyMfa);$('#mfaSetupForm').addEventListener('submit',confirmMfaEnrollment);
     $('#forgotPasswordBtn').addEventListener('click',forgotPassword);$('#adminLogoutBtn').addEventListener('click',signOut);$('#adminRefreshBtn').addEventListener('click',loadDashboard);$('#enableMfaBtn').addEventListener('click',beginMfaEnrollment);$('#exportStudentsBtn').addEventListener('click',exportCsv);
