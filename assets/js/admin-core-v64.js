@@ -23,7 +23,7 @@
     return data;
   }
 
-  async function signOut(){await sb.auth.signOut();dashboardData=null;setScreen('login');$('#adminLoginForm')?.reset();mark('Signed out.','ok')}
+  async function signOut(){await sb.auth.signOut();dashboardData=null;renderBatch();setScreen('login');$('#adminLoginForm')?.reset();mark('Signed out.','ok')}
 
   async function signIn(e){
     e.preventDefault();const f=new FormData(e.currentTarget),email=String(f.get('email')||'').trim().toLowerCase(),password=String(f.get('password')||''),btn=e.submitter;
@@ -150,6 +150,28 @@
     $$('[data-student-id]',$('#adminStudentsBody')).forEach(b=>b.addEventListener('click',()=>openStudent(b.dataset.studentId)));
   }
 
+
+  function batchStudents(){
+    const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    return (dashboardData?.students||[]).filter(x=>(x.user_type||'STUDENT')==='STUDENT' && /^(?:class)?(?:xi|11)(?:[abcde]|science|commerce|arts|humanities)?$/.test(norm(x.class_name)) && ['sainikschoolgopalganj','sainikschoolgopalganjbihar','ssgj'].includes(norm(x.school||x.school_name)));
+  }
+  function renderBatch(){
+    const body=$('#batchStudentsBody');if(!body)return;
+    const rows=batchStudents().sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||'')));
+    const active=rows.filter(x=>Number(x.total_attempts)>0), measured=active.filter(x=>x.average_accuracy!=null&&Number.isFinite(Number(x.average_accuracy)));
+    const avg=measured.length?pct(measured.reduce((n,x)=>n+Number(x.average_accuracy),0)/measured.length):'—';
+    $('#batchSummary').innerHTML=[['Registered batch members',rows.length],['Students with attempts',active.length],['No recorded attempts',rows.length-active.length],['Total attempts',rows.reduce((n,x)=>n+Number(x.total_attempts||0),0)],['Mean student accuracy',avg]].map(([k,v])=>'<div class="admin-stat"><strong>'+esc(v)+'</strong><span>'+esc(k)+'</span></div>').join('');
+    body.innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.full_name)+'</b></td><td>'+esc(x.class_name)+'</td><td>'+fmtNum(x.total_attempts)+'</td><td>'+fmtNum(x.unique_papers_attempted)+'</td><td>'+(Number(x.total_attempts)>0&&x.average_accuracy!=null?pct(x.average_accuracy):'—')+'</td><td>'+(Number(x.total_attempts)>0&&x.growth_points!=null?Number(x.growth_points).toFixed(1):'—')+'</td><td>'+fmtDate(x.last_activity_at||x.latest_attempt_at||x.last_login_at)+'</td><td><button type="button" class="table-action" data-batch-id="'+esc(x.student_id)+'">Open Record</button></td></tr>').join('')||'<tr><td colspan="8">No matching registered students found. Check class and school details in Users.</td></tr>';
+    $('[data-batch-id]',body).forEach(b=>b.addEventListener('click',()=>openStudent(b.dataset.batchId)));
+    $('#batchExport').disabled=!rows.length;
+  }
+  function exportBatch(){
+    const rows=batchStudents();if(!rows.length)return;
+    const cell=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+    const data=[['Name','Class','Attempts','Unique papers','Average accuracy (%)','Growth points','Last activity'],...rows.map(x=>[x.full_name,x.class_name,x.total_attempts||0,x.unique_papers_attempted||0,Number(x.total_attempts)>0?x.average_accuracy:'',Number(x.total_attempts)>0?x.growth_points:'',x.last_activity_at||x.latest_attempt_at||x.last_login_at])];
+    const url=URL.createObjectURL(new Blob(['\ufeff'+data.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='SSGJ-Class-XI-performance.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
   function renderRecent(){
     const logs=dashboardData?.recentLogins||[],acts=dashboardData?.recentActivity||[],atts=dashboardData?.recentAttempts||[];
     $('#recentAdminLogins').innerHTML=logs.slice(0,30).map(x=>`<div class="admin-feed-row"><span>${esc(x.event_type)}</span><div><b>${esc(x.email)}</b><small>${fmtDate(x.created_at)}</small></div></div>`).join('')||'<p class="muted">No login events yet.</p>';
@@ -180,7 +202,7 @@
       $('#adminIdentity').textContent=d.admin.displayName+' · '+d.admin.email;
       $('#adminMfaState').textContent=d.admin.requireMfa?'2-Step Verification: ON':'2-Step Verification: Optional';
       $('#enableMfaBtn').classList.toggle('hidden',!!d.admin.requireMfa);
-      renderSummary(d.summary||{});fillFilters(d.students||[]);renderStudents();renderRecent();
+      renderSummary(d.summary||{});fillFilters(d.students||[]);renderStudents();renderRecent();renderBatch();
       mark('Dashboard updated.','ok');
     }catch(err){if(err.code==='MFA_REQUIRED'){await showMfaChallenge();return}mark(err.message,'error')}finally{$('#adminDashboard')?.classList.remove('admin-loading')}
   }
@@ -236,6 +258,7 @@
   }
 
   function bind(){
+    $('#batchExport')?.addEventListener('click',exportBatch);
     $('#adminLoginForm').addEventListener('submit',signIn);$('#adminActivateForm').addEventListener('submit',activateAdmin);$('#adminRecoveryForm').addEventListener('submit',updatePassword);$('#mfaChallengeForm').addEventListener('submit',verifyMfa);$('#mfaSetupForm').addEventListener('submit',confirmMfaEnrollment);
     $('#forgotPasswordBtn').addEventListener('click',forgotPassword);$('#adminLogoutBtn').addEventListener('click',signOut);$('#adminRefreshBtn').addEventListener('click',loadDashboard);$('#enableMfaBtn').addEventListener('click',beginMfaEnrollment);$('#exportStudentsBtn').addEventListener('click',exportCsv);
     $('#showActivateBtn').addEventListener('click',()=>{setScreen('activate');$('#activateEmail').value=APPROVED_ADMIN;mark('First-time administrator setup requires email verification.')});$('#backToLoginBtn').addEventListener('click',()=>{setScreen('login');mark('')});
