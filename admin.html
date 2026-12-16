@@ -45,7 +45,7 @@
   <nav class="admin-console-tabs" aria-label="Administrator sections">
     <button class="admin-console-tab active" type="button" data-admin-tab="overview" aria-selected="true">Overview<span>At a glance</span></button>
     <button class="admin-console-tab" type="button" data-admin-tab="users" aria-selected="false">Users<span>Registered records</span></button>
-    <button class="admin-console-tab" type="button" data-admin-tab="results" aria-selected="false">Result Sheets<span>Tests & attempts</span></button>
+    <button class="admin-console-tab" type="button" data-admin-tab="batch" aria-selected="false">Batch Management<span>Performance Analytics</span></button><button class="admin-console-tab" type="button" data-admin-tab="results" aria-selected="false">Result Sheets<span>Tests & attempts</span></button>
     <button class="admin-console-tab" type="button" data-admin-tab="activity" aria-selected="false">Activity<span>Logins & actions</span></button>
     <button class="admin-console-tab" type="button" data-admin-tab="ssb">SSB Submissions<span>Practice responses</span></button><button class="admin-console-tab" type="button" data-admin-tab="security" aria-selected="false">Security<span>Admin protection</span></button>
   </nav>
@@ -82,6 +82,7 @@
     </section>
   </section>
 
+  <section class="admin-panel" data-admin-panel="batch"><section class="admin-card"><div class="admin-card-head"><div><div class="section-kicker">Batch Management &amp; Performance Analytics</div><h2>Class XI — Sainik School Gopalganj</h2><p>Automatically groups matching registered student profiles. Includes students with no attempts. Accuracy is not marks percentage; batch mean excludes students without measured accuracy. Unregistered students are not included.</p></div><button id="batchExport" class="btn btn-outline" type="button" disabled>Download CSV</button></div><div id="batchSummary" class="admin-stats"></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Student</th><th>Class</th><th>Attempts</th><th>Unique papers</th><th>Avg accuracy</th><th>Growth (pts)</th><th>Last activity</th><th>Record</th></tr></thead><tbody id="batchStudentsBody"><tr><td colspan="8">Loading batch records…</td></tr></tbody></table></div></section></section>
   <section class="admin-panel" data-admin-panel="results">
     <section id="adminTestResultsCentre" class="admin-card admin-results-card">
       <div class="admin-card-head"><div><div class="section-kicker">Result Sheets</div><h2>Test & Practice Results</h2><p class="admin-results-intro">Choose any recorded test, PYQ, topic set, vocabulary set or Grammar Mastery set. Review the combined sheet, open an individual result, or export the data.</p></div></div>
@@ -138,7 +139,7 @@
 <div id="studentDetailModal" class="admin-modal hidden"><div class="admin-modal-panel"><button id="studentModalClose" class="modal-close" style="float:right" aria-label="Close">×</button><div id="studentDetailContent"></div></div></div>\n<div id="attemptResultModal" class="admin-modal hidden"><div class="admin-modal-panel admin-attempt-sheet"><div id="attemptResultContent"></div></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/admin-core-v64.js?v=66"></script>
-<script src="assets/js/admin-tools-v64.js?v=64"></script>
+<script src="assets/js/admin-core-v64.js?v=67"></script>
+<script src="assets/js/admin-tools-v64.js?v=65"></script>
 <script defer src="assets/js/site-chat-widget-v1.js?v=1" data-mne-chat-widget-loader></script><script defer src="assets/js/admin-ssb-submissions-v1.js?v=1"></script></body>
 </html>
