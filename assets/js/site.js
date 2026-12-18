@@ -224,6 +224,17 @@
     }
   }
 
+  // Highlight the free grammar PDF in the shared main navigation.
+  if(nav && !nav.querySelector('.mne-golden-nav')){
+    const a=document.createElement('a');
+    a.href='resources.html#golden-rules';
+    a.textContent='100 Golden Rules';
+    a.className='mne-golden-nav';
+    a.style.cssText='background:#fff1c9;color:#624400;font-weight:800;border:1px solid #d9b65c;border-radius:8px;padding:8px 10px';
+    const anchor=nav.querySelector('.study-material-dropdown')||nav.querySelector('a[href="resources.html"]');
+    if(anchor)anchor.insertAdjacentElement('afterend',a);else nav.appendChild(a);
+  }
+
   // Give every top-level mobile navigation item a different colour.
   // Practice navigation items receive a soft blinking/glow treatment.
   if(nav){
