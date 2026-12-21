@@ -113,6 +113,18 @@ const QUIZ_PROFILE_KEY='mceStudentProfileV2';
     let target=String(q.t||'').trim();
     const meaningMatch=String(q.e||'').match(/^\s*[\(\[]?([A-Za-z][A-Za-z’' -]{1,42}?)\s+(?:means|refers to|is the opposite|is opposite|is a synonym|is an antonym)/i);
     if(!target && meaningMatch) target=meaningMatch[1].trim();
+    // Word Class questions in older sample papers sometimes omit q.t.
+    // Recover the tested word from the supplied explanation; fall back to
+    // an explicitly capitalised word already present in the question.
+    if(!target && category==='Word Class'){
+      const explanation=String(q.e||'').trim().replace(/^[“"']|[”"']$/g,'');
+      const explainedTarget=explanation.match(/^([A-Za-z]+(?:\\s+of)?)\\s+(?=(?:introduces|governs|modifies|qualifies|means|is followed|functions|stands|precedes|occurs|begins|directly|comes|is used|is followed))/i);
+      if(explainedTarget) target=explainedTarget[1].trim();
+      if(!target){
+        const capitalised=raw.match(/\\b[A-Z][A-Z’'-]{1,}\\b/g)||[];
+        if(capitalised.length) target=capitalised[0];
+      }
+    }
     if(!target && ['Synonyms','Antonyms'].includes(category)){
       const words=raw.match(/[A-Za-z][A-Za-z’'-]{3,}/g)||[];
       const stop=new Set(['during','trial','witness','deposition','professor','known','characteristic','after','mishap','among','survivors','speaker','tone','became','increasingly','policy','committee','received','artist','professional','approach','reforms','conclusion','somewhat','goods','storage','facility','declared','judge','ruled','violations','human','rights','authorities','ancient','monument','design','nobility']);
