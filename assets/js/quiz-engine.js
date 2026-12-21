@@ -118,10 +118,10 @@ const QUIZ_PROFILE_KEY='mceStudentProfileV2';
     // an explicitly capitalised word already present in the question.
     if(!target && category==='Word Class'){
       const explanation=String(q.e||'').trim().replace(/^[“"']|[”"']$/g,'');
-      const explainedTarget=explanation.match(/^([A-Za-z]+(?:\\s+of)?)\\s+(?=(?:introduces|governs|modifies|qualifies|means|is followed|functions|stands|precedes|occurs|begins|directly|comes|is used|is followed))/i);
+      const explainedTarget=explanation.match(/^([A-Za-z]+(?:\s+of)?)\s+(?=(?:introduces|governs|modifies|qualifies|means|is followed|functions|stands|precedes|occurs|begins|directly|comes|is used|is followed))/i);
       if(explainedTarget) target=explainedTarget[1].trim();
       if(!target){
-        const capitalised=raw.match(/\\b[A-Z][A-Z’'-]{1,}\\b/g)||[];
+        const capitalised=raw.match(/\b[A-Z][A-Z’'-]{1,}\b/g)||[];
         if(capitalised.length) target=capitalised[0];
       }
     }
