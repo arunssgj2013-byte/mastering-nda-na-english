@@ -135,8 +135,17 @@ const QUIZ_PROFILE_KEY='mceStudentProfileV2';
     let safe=esc(raw);
     if(target){
       const safeTarget=esc(target);
-      const pos=safe.toLowerCase().indexOf(safeTarget.toLowerCase());
-      if(pos>=0) safe=safe.slice(0,pos)+`<strong class="target-word">${safe.slice(pos,pos+safeTarget.length)}</strong>`+safe.slice(pos+safeTarget.length);
+      const needle=safeTarget.toLowerCase();
+      let pos=safe.toLowerCase().indexOf(needle);
+      if(pos>=0){
+        let highlighted='',cursor=0;
+        while(pos>=0){
+          highlighted+=safe.slice(cursor,pos)+`<strong class="target-word">${safe.slice(pos,pos+safeTarget.length)}</strong>`;
+          cursor=pos+safeTarget.length;
+          pos=safe.toLowerCase().indexOf(needle,cursor);
+        }
+        safe=highlighted+safe.slice(cursor);
+      }
     }
     return safe.replace(/\n/g,'<br>');
   }
