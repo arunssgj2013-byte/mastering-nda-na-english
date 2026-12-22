@@ -238,3 +238,29 @@ if(typeof QUIZ_BANK!=='undefined' && quizContainer){
   pauseTimerBtn?.addEventListener('click',stopTimer);
   resetTimerBtn?.addEventListener('click',()=>resetTimer());
 }
+
+
+/* Mastering NDA English — official WhatsApp Community connection */
+(function(){
+  const communityUrl="https://chat.whatsapp.com/ELYFr8cgBW28bZYbnqL3aG?s=cl&p=a&iam=2";
+  const removeChannelLinks=()=>{
+    document.querySelectorAll('a[href*="whatsapp.com/channel"],a[href*="wa.me/channel"]').forEach(a=>a.remove());
+    document.querySelectorAll('a').forEach(a=>{
+      const label=(a.textContent||'').trim().toLowerCase();
+      if(label.includes('whatsapp channel')||label==='follow on whatsapp') a.remove();
+    });
+  };
+  const addCommunityInvite=()=>{
+    if(document.querySelector('.mne-community-float')) return;
+    const link=document.createElement('a');
+    link.className='mne-community-float';
+    link.href=communityUrl;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.setAttribute('aria-label','Join the official Mastering NDA English WhatsApp Community');
+    link.innerHTML='<span class="mne-community-icon" aria-hidden="true">✆</span><span><strong>Join Our WhatsApp Community</strong><small>Connect · Practise · Clear Doubts</small></span><span class="mne-community-arrow" aria-hidden="true">→</span>';
+    document.body.appendChild(link);
+  };
+  const init=()=>{removeChannelLinks();addCommunityInvite()};
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true}); else init();
+})();
