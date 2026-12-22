@@ -46,11 +46,58 @@
   function rememberPending(url){if(url)sessionStorage.setItem(PENDING_KEY,url)}
   function pending(){return sessionStorage.getItem(PENDING_KEY)||''}
   function clearPending(){sessionStorage.removeItem(PENDING_KEY)}
-  function finishAuthentication(data){
+  const COMMUNITY_URL='https://chat.whatsapp.com/ELYFr8cgBW28bZYbnqL3aG?s=cl&p=a&iam=2';
+  const COMMUNITY_PENDING_KEY='mneCommunityInvitePendingV1';
+  function communityDismissalKey(){
+    const p=profile(),identity=p?.userId||p?.studentId||p?.id||p?.email;
+    return identity?'mneCommunityInviteDismissedV1:'+String(identity).toLowerCase():'';
+  }
+  function dismissCommunityInvite(){
+    const key=communityDismissalKey();
+    if(key)localStorage.setItem(key,'1');
+    sessionStorage.removeItem(COMMUNITY_PENDING_KEY);
+    document.getElementById('mneCommunityInvite')?.remove();
+    document.body.classList.remove('mne-community-open');
+  }
+  function showCommunityInvite(){
+    if(!token()||document.getElementById('mneCommunityInvite'))return;
+    const key=communityDismissalKey();
+    if(!key||localStorage.getItem(key)==='1')return;
+    const modal=document.createElement('div');
+    modal.id='mneCommunityInvite';
+    modal.className='mne-community-overlay';
+    modal.innerHTML=`<section class="mne-community-dialog" role="dialog" aria-modal="true" aria-labelledby="mneCommunityTitle" aria-describedby="mneCommunityDescription">
+      <button class="mne-community-close" type="button" aria-label="Dismiss invitation">×</button>
+      <div class="mne-community-icon" aria-hidden="true">✦</div>
+      <div class="mne-community-kicker">LEARN · CONNECT · PROGRESS</div>
+      <h2 id="mneCommunityTitle">Join Our WhatsApp Community</h2>
+      <p id="mneCommunityDescription">Connect with fellow NDA aspirants for preparation tips, important updates, doubt clearing and meaningful two-way interaction.</p>
+      <div class="mne-community-actions">
+        <a class="mne-community-join" href="${COMMUNITY_URL}" target="_blank" rel="noopener noreferrer">Join Community <span aria-hidden="true">↗</span></a>
+        <button class="mne-community-dismiss" type="button">Maybe Later</button>
+      </div>
+      <small>You can also join anytime from the website’s Community section.</small>
+    </section>`;
+    if(!document.getElementById('mneCommunityInviteStyles')){
+      const style=document.createElement('style');style.id='mneCommunityInviteStyles';
+      style.textContent=`.mne-community-overlay{position:fixed;inset:0;z-index:10020;display:grid;place-items:center;padding:18px;background:rgba(4,17,34,.68);backdrop-filter:blur(5px)}.mne-community-dialog{position:relative;width:min(100%,440px);box-sizing:border-box;padding:30px 26px 24px;border:1px solid #dce8e0;border-radius:22px;background:linear-gradient(155deg,#fff 0%,#f5fff8 100%);box-shadow:0 24px 80px rgba(0,0,0,.28);text-align:center;color:#153b2b}.mne-community-close{position:absolute;right:14px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:#edf5ef;color:#315a43;font-size:25px;cursor:pointer}.mne-community-icon{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:17px;background:#dff6e7;color:#087b42;font-size:28px}.mne-community-kicker{font-size:10px;font-weight:900;letter-spacing:.16em;color:#13834a}.mne-community-dialog h2{margin:8px 0 10px;color:#123e2b;font-size:clamp(22px,5vw,28px);line-height:1.2}.mne-community-dialog p{margin:0 auto;max-width:350px;color:#4d6256;font-size:14px;line-height:1.65}.mne-community-actions{display:grid;gap:9px;margin:22px 0 14px}.mne-community-join,.mne-community-dismiss{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;box-sizing:border-box;border-radius:11px;font:700 14px inherit;text-decoration:none;cursor:pointer}.mne-community-join{background:#087b42;color:#fff;border:1px solid #087b42}.mne-community-join:hover{background:#066335;color:#fff}.mne-community-dismiss{background:#fff;color:#315a43;border:1px solid #cbded0}.mne-community-dialog small{display:block;color:#748579;font-size:11px;line-height:1.5}.mne-community-join:focus-visible,.mne-community-dismiss:focus-visible,.mne-community-close:focus-visible{outline:3px solid #c99b39;outline-offset:3px}@media(max-width:480px){.mne-community-dialog{padding:28px 19px 21px;border-radius:18px}}`;
+      document.head.appendChild(style);
+    }
+    document.body.appendChild(modal);document.body.classList.add('mne-community-open');
+    modal.querySelector('.mne-community-close').addEventListener('click',dismissCommunityInvite);
+    modal.querySelector('.mne-community-dismiss').addEventListener('click',dismissCommunityInvite);
+    modal.querySelector('.mne-community-join').addEventListener('click',dismissCommunityInvite);
+    modal.addEventListener('click',e=>{if(e.target===modal)dismissCommunityInvite()});
+    document.addEventListener('keydown',function onEscape(e){if(e.key==='Escape'&&document.getElementById('mneCommunityInvite')){dismissCommunityInvite();document.removeEventListener('keydown',onEscape)}});
+    modal.querySelector('.mne-community-join').focus();
+  }
+  function finishAuthentication(data,options={}){
     saveSession(data);document.getElementById('mneAuthGate')?.remove();document.body.classList.remove('auth-modal-open');addTopSignOut();
+    if(options.communityInvite)sessionStorage.setItem(COMMUNITY_PENDING_KEY,'1');
     const next=pending();clearPending();
     if(next){location.href=next;return}
     document.dispatchEvent(new CustomEvent('mne-authenticated',{detail:{profile:profile()}}));
+    if(options.communityInvite){sessionStorage.removeItem(COMMUNITY_PENDING_KEY);showCommunityInvite()}
   }
 
   function authGate(options={}){
@@ -67,7 +114,7 @@
     const classField=gate.querySelector('#mneClassField'),classSelect=classField.querySelector('select[name="className"]');
     gate.querySelectorAll('input[name="userType"]').forEach(r=>r.addEventListener('change',()=>{const isStudent=r.checked&&r.value==='STUDENT';if(r.checked){classField.classList.toggle('hidden',!isStudent);classSelect.required=isStudent;if(!isStudent)classSelect.value=''}}));
     gate.querySelector('#mneRegisterForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),msg=gate.querySelector('#mneRegisterMessage'),btn=e.submitter;msg.textContent='Registering…';msg.className='auth-message auth-full';btn.disabled=true;try{const state=String(f.get('state')||'').trim(),userType=String(f.get('userType')||'').trim();if(!STATES.includes(state))throw new Error('Please select a State/UT from the displayed list.');if(!userType)throw new Error('Please choose whether you are registering as Student, Teacher or Other User.');const d=await call('register',{fullName:f.get('fullName'),userType,className:userType==='STUDENT'?f.get('className'):'',state,pincode:f.get('pincode'),schoolName:f.get('schoolName'),schoolNone:f.get('schoolNone')==='on',email:f.get('email'),visitorId:visitorId()});finishAuthentication(d)}catch(err){msg.textContent=err.message;msg.classList.add('error')}finally{btn.disabled=false}});
-    gate.querySelector('#mneLoginForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),msg=gate.querySelector('#mneLoginMessage'),btn=e.submitter;msg.textContent='Checking registration…';msg.className='auth-message auth-full';btn.disabled=true;try{const d=await call('login',{email:f.get('email'),visitorId:visitorId()});finishAuthentication(d)}catch(err){msg.textContent=err.message;msg.classList.add('error')}finally{btn.disabled=false}});
+    gate.querySelector('#mneLoginForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),msg=gate.querySelector('#mneLoginMessage'),btn=e.submitter;msg.textContent='Checking registration…';msg.className='auth-message auth-full';btn.disabled=true;try{const d=await call('login',{email:f.get('email'),visitorId:visitorId()});finishAuthentication(d,{communityInvite:true})}catch(err){msg.textContent=err.message;msg.classList.add('error')}finally{btn.disabled=false}});
     return gate;
   }
 
@@ -80,7 +127,7 @@
     }
     authGate(options);return false;
   }
-  async function hydrateSession(){if(!token())return false;try{const d=await call('session',{},true);saveSession(d);addTopSignOut();return true}catch{clearSession();return false}}
+  async function hydrateSession(){if(!token())return false;try{const d=await call('session',{},true);saveSession(d);addTopSignOut();if(sessionStorage.getItem(COMMUNITY_PENDING_KEY)==='1'){sessionStorage.removeItem(COMMUNITY_PENDING_KEY);showCommunityInvite()}return true}catch{clearSession();sessionStorage.removeItem(COMMUNITY_PENDING_KEY);return false}}
   function bindProtectedLinks(){
     document.addEventListener('click',async e=>{
       const a=e.target.closest('a[href]');if(!a)return;
