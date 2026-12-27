@@ -26,8 +26,23 @@
   function profile(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY)||'null')}catch{return null}}
   let lastVisitorCount=0;
   function setVisitorCount(n){lastVisitorCount=Number(n||0);document.querySelectorAll('[data-visitor-count]').forEach(el=>el.textContent=lastVisitorCount.toLocaleString('en-IN'))}
-  async function pingVisitor(){try{const d=await call('visitor_ping',{visitorId:visitorId(),page:location.pathname+location.search});setVisitorCount(d.totalVisitors)}catch{}}
-  function visitorBadge(){if(document.getElementById('globalVisitorBadge'))return;const d=document.createElement('div');d.id='globalVisitorBadge';d.className='visitor-live-badge';d.innerHTML='<span>'+((location.pathname==='/'||location.pathname.endsWith('/index.html'))?'Users Till Now':'Visitors till now')+'</span><strong data-visitor-count>—</strong>';document.body.appendChild(d)}
+  async function pingVisitor(){
+    const countEls=()=>document.querySelectorAll('#globalVisitorBadge [data-visitor-count], [data-visitor-count]');
+    try{
+      // Fetch the existing total first so the badge can display even if visitor_ping is blocked.
+      const current=await call('visitor_count');
+      if(Number.isFinite(Number(current.totalVisitors)))setVisitorCount(current.totalVisitors);
+    }catch(error){console.warn('[MNE] Visitor count could not be loaded:',error)}
+    try{
+      const d=await call('visitor_ping',{visitorId:visitorId(),page:location.pathname+location.search});
+      if(Number.isFinite(Number(d.totalVisitors)))setVisitorCount(d.totalVisitors);
+    }catch(error){console.warn('[MNE] Visitor ping failed; retaining last known total:',error)}
+    if(!lastVisitorCount){
+      const els=countEls();
+      els.forEach(el=>{if(el.textContent.trim()==='—')el.textContent='0'});
+    }
+  }
+  function visitorBadge(){if(document.getElementById('globalVisitorBadge'))return;const d=document.createElement('div');d.id='globalVisitorBadge';d.className='visitor-live-badge';d.innerHTML='<span>'+((location.pathname==='/'||location.pathname.endsWith('/index.html'))?'Users Till Now':'Visitors till now')+'</span><strong data-visitor-count>Loading…</strong>';document.body.appendChild(d)}
   function roleLabel(t){return t==='TEACHER'?'Teacher':t==='OTHER'?'Other User':'Student'}
 
   function setupSearchSelect(root,input,items){
