@@ -93,10 +93,29 @@
     const activity=data.activity||[];
     $('activityTable').innerHTML=activity.length?activity.slice(0,20).map(a=>`<div class="activity-row"><span>${esc((a.event_type||'activity').replaceAll('_',' '))}</span><div><b>${esc(a.resource_title||a.resource_id||'Website activity')}</b><small>${fmtDate(a.created_at)}</small></div></div>`).join(''):'<div class="empty-state">Your recent learning activity will appear here.</div>';
   }
+  function bindDashboardLogout(){
+    const btn=$('dashboardLogoutBtn');if(!btn||btn.dataset.bound==='true')return;
+    btn.dataset.bound='true';
+    btn.addEventListener('click',async()=>{
+      btn.disabled=true;btn.textContent='Signing out…';
+      try{
+        if(window.MNEPortal?.call){
+          await Promise.race([
+            window.MNEPortal.call('logout',{},true),
+            new Promise(resolve=>setTimeout(resolve,2500))
+          ]);
+        }
+      }catch(error){console.warn('[MNE] Server sign-out did not complete; clearing this device session.',error)}
+      finally{
+        window.MNEPortal?.clearSession?.();
+        location.replace('index.html');
+      }
+    });
+  }
   async function load(){
     const panel=$('studentDashboardPanel');if(!window.MNEPortal)return;
     const ok=await window.MNEPortal.requireSession({pendingUrl:location.pathname+location.search,mustAuthenticate:true});if(!ok)return;
     try{const data=await window.MNEPortal.call('dashboard',{},true);render(data);panel?.classList.remove('dashboard-loading')}catch(e){if(panel)panel.innerHTML=`<div class="dashboard-card"><h3>Unable to load performance</h3><p>${esc(e.message)}</p></div>`}
   }
-  document.addEventListener('DOMContentLoaded',load);
+  document.addEventListener('DOMContentLoaded',()=>{bindDashboardLogout();load()});
 })();
