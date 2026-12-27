@@ -27,26 +27,32 @@
   let lastVisitorCount=0;
   function setVisitorCount(n){lastVisitorCount=Number(n||0);document.querySelectorAll('[data-visitor-count]').forEach(el=>el.textContent=lastVisitorCount.toLocaleString('en-IN'))}
   async function pingVisitor(){
-    const badge=document.querySelector('#globalVisitorBadge [data-visitor-count]');
-    if(badge)badge.textContent='…';
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),12000);
+    const badge=()=>document.querySelector('#globalVisitorBadge [data-visitor-count]');
+    const showCount=data=>{
+      const n=data?.totalVisitors??data?.total_visitors??data?.count;
+      if(n===undefined||n===null||!Number.isFinite(Number(n)))return false;
+      setVisitorCount(Number(n));return true;
+    };
+    const request=async(action,payload={})=>{
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+      try{
+        const response=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},body:JSON.stringify({action,...payload}),signal:controller.signal});
+        const raw=await response.text();
+        let data={};try{data=JSON.parse(raw)}catch{}
+        if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
+        if(!showCount(data))throw new Error('Counter response did not include a numeric total.');
+        return true;
+      }finally{clearTimeout(timer)}
+    };
+    if(badge())badge().textContent='Loading…';
     try{
-      const response=await fetch(API,{
-        method:'POST',
-        headers:{'Content-Type':'application/json','apikey':ANON,'Authorization':'Bearer '+ANON},
-        body:JSON.stringify({action:'visitor_ping',visitorId:visitorId(),page:location.pathname+location.search}),
-        signal:controller.signal
-      });
-      let data={};try{data=await response.json()}catch{}
-      if(!response.ok)throw new Error(data.error||('Visitor service returned '+response.status));
-      if(!Number.isFinite(Number(data.totalVisitors)))throw new Error('Visitor service did not return a total count.');
-      setVisitorCount(data.totalVisitors);
-    }catch(error){
-      console.warn('[MNE] Visitor counter could not be updated:',error);
-      if(badge)badge.textContent='Unavailable';
-    }finally{
-      clearTimeout(timeout);
+      await request('visitor_ping',{visitorId:visitorId(),page:location.pathname+location.search});
+    }catch(firstError){
+      console.warn('[MNE] Visitor ping failed; trying count-only fallback:',firstError);
+      try{await request('visitor_count')}catch(secondError){
+        console.error('[MNE] Visitor counter unavailable:',secondError);
+        if(badge())badge().textContent='Unavailable';
+      }
     }
   }
   function visitorBadge(){if(document.getElementById('globalVisitorBadge'))return;const d=document.createElement('div');d.id='globalVisitorBadge';d.className='visitor-live-badge';d.innerHTML='<span>'+((location.pathname==='/'||location.pathname.endsWith('/index.html'))?'Users Till Now':'Visitors till now')+'</span><strong data-visitor-count>Loading…</strong>';document.body.appendChild(d)}
