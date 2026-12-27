@@ -1,3 +1,17 @@
+// Google Analytics 4 — Mastering NDA/NA English
+(function(){
+  if(window.__mneGa4Loaded)return;
+  window.__mneGa4Loaded=true;
+  window.dataLayer=window.dataLayer||[];
+  function gtag(){window.dataLayer.push(arguments);}
+  window.gtag=window.gtag||gtag;
+  gtag('js',new Date());
+  gtag('config','G-RBR6HZ4RVR');
+  var ga=document.createElement('script');
+  ga.async=true;
+  ga.src='https://www.googletagmanager.com/gtag/js?id=G-RBR6HZ4RVR';
+  document.head.appendChild(ga);
+})();
 // V118 navigation bridge + legal footer links + colourful dropdowns/mobile tabs + PWA support
 (function(){
   if(!document.querySelector('script[data-mne-chat-widget-loader]')){const chat=document.createElement('script');chat.src='assets/js/site-chat-widget-v1.js?v=1';chat.setAttribute('data-mne-chat-widget-loader','');document.head.appendChild(chat);}
